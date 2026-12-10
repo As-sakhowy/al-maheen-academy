@@ -158,6 +158,7 @@ async function sendTrialNotification(db, trial, eventType) {
   // console.log("RESEND DIAGNOSTIC:", {
   //   apiKeyLoaded: Boolean(process.env.RESEND_API_KEY),
   //   senderLoaded: Boolean(process.env.EMAIL_FROM),
+  //   replyToLoaded: Boolean(process.env.EMAIL_REPLY_TO),
   // });
   const guardian = trial.guardians || {};
   const recipient = String(guardian.email || "").trim();
@@ -202,8 +203,12 @@ async function sendTrialNotification(db, trial, eventType) {
   let errorMessage = null;
   if (!recipient) {
     errorMessage = "No parent or guardian email address is saved for this trial.";
-  } else if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
-    errorMessage = "Email is not configured. Add RESEND_API_KEY and EMAIL_FROM in the server environment.";
+  } else if (
+    !process.env.RESEND_API_KEY ||
+    !process.env.EMAIL_FROM ||
+    !process.env.EMAIL_REPLY_TO
+  ) {
+    errorMessage = "Email is not configured. Add RESEND_API_KEY, EMAIL_FROM, and EMAIL_REPLY_TO in the server environment.";
   } else {
     const detailsRows = [
       ["Student", studentName],
@@ -290,6 +295,7 @@ async function sendTrialNotification(db, trial, eventType) {
         body: JSON.stringify({
           from: process.env.EMAIL_FROM,
           to: [recipient],
+          reply_to: process.env.EMAIL_REPLY_TO,
           subject: message.subject,
           html,
           text: textBody,

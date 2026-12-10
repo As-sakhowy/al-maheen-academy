@@ -15,7 +15,7 @@ if (-not (Test-Path -LiteralPath $envFile -PathType Leaf)) {
     return
 }
 
-$requiredNames = @("RESEND_API_KEY", "EMAIL_FROM")
+$requiredNames = @("RESEND_API_KEY", "EMAIL_FROM", "EMAIL_REPLY_TO")
 $loadedNames = @()
 
 foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
@@ -26,7 +26,7 @@ foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
 
     $match = [regex]::Match(
         $line,
-        '^\s*(?<name>RESEND_API_KEY|EMAIL_FROM)\s*=\s*(?<value>.*)$'
+        '^\s*(?<name>RESEND_API_KEY|EMAIL_FROM|EMAIL_REPLY_TO)\s*=\s*(?<value>.*)$'
     )
 
     if (-not $match.Success) {
@@ -68,6 +68,7 @@ if (-not (Get-Command vercel -ErrorAction SilentlyContinue)) {
 
 Write-Host "Resend API key loaded: True" -ForegroundColor Green
 Write-Host "Email sender loaded: True" -ForegroundColor Green
+Write-Host "Reply-to address loaded: True" -ForegroundColor Green
 Write-Host "Starting Al-Maheen Academy with Vercel..." -ForegroundColor Cyan
 
 & vercel dev

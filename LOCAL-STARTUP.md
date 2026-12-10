@@ -1,18 +1,33 @@
 # Al-Maheen Academy local startup
 
-This patch makes local startup easier and keeps the temporary Resend environment diagnostic available as a comment.
+This launcher loads the server-side Resend settings from Vercel's local Development environment file and starts the Vercel development server.
 
-## Files in this patch
+## Required email settings
 
-- `api/admin.js`: the working custom email notification code is preserved. The temporary `RESEND DIAGNOSTIC` log is now commented out, not deleted.
-- `start-local.ps1`: loads `RESEND_API_KEY` and `EMAIL_FROM` from `.vercel/.env.development.local` into the current PowerShell process, without displaying their values, then runs `vercel dev`.
+The launcher expects these three variables in `.vercel/.env.development.local`:
 
-## Apply the patch
+- `RESEND_API_KEY`
+- `EMAIL_FROM`
+- `EMAIL_REPLY_TO`
 
-1. Stop the current local server with `Ctrl + C`.
-2. Make a backup copy of your existing `api/admin.js`.
-3. Extract this ZIP into the root of your existing `Al-Maheen-Academy` project folder and allow `api/admin.js` to be replaced.
-4. Keep your existing `.env.local`, `.vercel` folder, `.git` folder, and all other project files. This patch does not include or replace them.
+Use these values for the current Academy setup:
+
+```env
+EMAIL_FROM="Al-Maheen Academy <notifications@notify.almaheenacademy.com>"
+EMAIL_REPLY_TO=almaheenacademy@gmail.com
+```
+
+Keep the existing `RESEND_API_KEY` value. Never paste it into chat or commit it to Git.
+
+## Refresh local Development settings
+
+After adding or changing the variables in Vercel → Project → Settings → Environment Variables, make sure `Development` is selected, then run this from the project root:
+
+```powershell
+vercel pull --environment=development
+```
+
+This refreshes `.vercel/.env.development.local` for the linked project.
 
 ## Start the local server
 
@@ -23,21 +38,19 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\start-local.ps1
 ```
 
-The script reads only the two required Resend variables from `.vercel/.env.development.local`. It does not print or write secret values. Leave that terminal open while testing the site. Stop the server with `Ctrl + C`.
+The script checks that all three email variables are present, loads them into the current PowerShell process without displaying their values, and starts `vercel dev`. Leave that terminal open while using the local website. Stop the server with `Ctrl + C`.
 
-If the script reports that a variable is missing, refresh the linked Vercel Development environment first:
+If PowerShell blocks direct script execution, use:
 
 ```powershell
-vercel pull --environment=development
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
 
-Then run `.\start-local.ps1` again.
+## Re-enable diagnostics when needed
 
-## Re-enable the diagnostic later
+In `api/admin.js`, inside `sendTrialNotification`, the temporary environment diagnostic remains as commented code. It reports only whether each variable is loaded, never the secret values. Uncomment those lines only when troubleshooting, then comment them again.
 
-In `api/admin.js`, inside `sendTrialNotification`, the diagnostic is retained as four commented lines. Remove the `//` at the start of those lines only when you need to troubleshoot environment loading again. Comment them out again after troubleshooting.
-
-## Notes
+## Important
 
 - Do not upload `.env.local` or `.vercel/.env.development.local` to GitHub or share them. They contain private credentials.
-- This launcher is for local development. Production Vercel environment variables are configured separately in the Vercel project settings.
+- This launcher is for local development. Production environment variables are configured separately in Vercel.

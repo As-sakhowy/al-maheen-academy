@@ -16,29 +16,56 @@ If an email cannot be sent, the database update remains saved. The dashboard rep
 
 The API does not send another status email when the administrator saves the same status again. It sends a rescheduling email only when the proposed date/time changes.
 
-## 1. Prepare Resend
+## 1. Verified sender and reply address
 
-1. Create or sign in to a Resend account.
-2. Create an API key with permission to send email.
-3. For initial testing only, use `Al-Maheen Academy <onboarding@resend.dev>` as `EMAIL_FROM`. Resend's testing sender has recipient restrictions, so test only with an address Resend permits (start with the email address associated with your Resend account).
-4. For normal parent notifications in production, purchase a domain you control, add it to Resend, complete the DNS verification steps Resend provides, and then use a sender address on that verified domain, such as `Al-Maheen Academy <notifications@your-real-domain.com>`.
+The Academy's Resend sending domain is `notify.almaheenacademy.com`. Its DKIM and sending CNAME records have been verified in Resend.
 
-You do not need to buy a domain just to prepare and test the integration locally. The Resend testing sender is not a permanent production sender.
+Use these settings:
 
-Do not put the Resend API key in `admin/config.js`, browser JavaScript, GitHub, or chat.
+```env
+EMAIL_FROM="Al-Maheen Academy <notifications@notify.almaheenacademy.com>"
+EMAIL_REPLY_TO=almaheenacademy@gmail.com
+```
 
-## 2. Add server environment variables
+- `EMAIL_FROM` is the branded sender parents see.
+- `EMAIL_REPLY_TO` directs replies from parents to the Academy's existing Gmail inbox.
+- The Gmail address is a reply destination. It is not the sender address, and no additional mailbox subscription is required for this setup.
 
-For local testing, add these to your private `.env.local` file in the project root:
+The API sends `EMAIL_REPLY_TO` to Resend as the `reply_to` field. This does not create an inbox at `notifications@notify.almaheenacademy.com`.
+
+## 2. Configure server environment variables
+
+The email API requires these three server-side variables:
 
 ```env
 RESEND_API_KEY=re_your_actual_private_key
-EMAIL_FROM="Al-Maheen Academy <onboarding@resend.dev>"
+EMAIL_FROM="Al-Maheen Academy <notifications@notify.almaheenacademy.com>"
+EMAIL_REPLY_TO=almaheenacademy@gmail.com
 ```
 
-Replace the key placeholder with your private Resend API key. Do not put the key in browser files, GitHub, or chat. Keep all existing Supabase variables in `.env.local`. Never upload `.env.local`.
+Keep the existing valid `RESEND_API_KEY`; do not regenerate it just for this change. Never put it in browser files, GitHub, or chat.
 
-You do not need to add these values to Vercel Production until you have a domain verified with Resend. When you are ready for production, add `RESEND_API_KEY` and the verified-domain `EMAIL_FROM` under Vercel → Project → Settings → Environment Variables, select the appropriate environments, and redeploy.
+### Vercel Development
+
+In Vercel → Project → Settings → Environment Variables, add or update all three variables for the `Development` environment. Then refresh the linked local settings from the project root:
+
+```powershell
+vercel pull --environment=development
+```
+
+Start the local server using:
+
+```powershell
+.\start-local.ps1
+```
+
+The launcher reads the three required settings from `.vercel/.env.development.local`, loads them into the process, and starts `vercel dev` without displaying secret values.
+
+### Vercel Production
+
+In Vercel → Project → Settings → Environment Variables, add or update all three variables for `Production` (and `Preview` too, only if you want emails enabled in Preview deployments). Keep the same verified sender and Academy reply address. After saving, redeploy the Production deployment so the new settings take effect.
+
+Do not upload `.env.local` or `.vercel/.env.development.local`. They contain private credentials.
 
 ## 3. Create the notification log table
 
@@ -46,21 +73,21 @@ Open Supabase → SQL Editor and run the contents of `SUPABASE-NOTIFICATION-LOGS
 
 The table stores the recipient, event, provider message ID, send status, and any safe error summary. It does not store the full email body. The API writes logs using the server-side service-role key; no browser access policy is created.
 
-## 4. Test before production
+## 4. Test before production use
 
-Use a test free-trial record with an email address you control.
+Use test free-trial records and email addresses you control.
 
-1. Accept the trial and confirm the record status changes and an email arrives.
+1. Accept a trial and confirm the record status changes and an email arrives.
 2. Reject a separate test trial and check the rejection email.
 3. Change the suggested date/time and confirm the email shows both the student's local time and the Academy's Africa/Lagos time.
 4. Confirm the booking with the parent, then use Mark as booked and check the confirmation email.
-5. Temporarily remove or misconfigure the email environment variable in Preview and verify that the status still saves while the dashboard warns that no email was sent.
+5. Reply to a delivered test email and confirm the reply reaches `almaheenacademy@gmail.com`.
 
-Check `notification_logs` in Supabase to review sent, failed, and skipped attempts.
+Check Resend Logs and `notification_logs` in Supabase to review sent, failed, and skipped attempts.
 
 ## Important
 
-- A verified sender domain is required for reliable production sending. Resend may reject messages if the sender is not verified.
+- The sending domain must remain verified in Resend for production email sending.
 - Acceptance is not booking confirmation. The parent and Academy should agree on the time before using Mark as booked.
-- Rescheduling updates the suggested time, it does not automatically confirm the booking.
+- Rescheduling updates the suggested time; it does not automatically confirm the booking.
 - WhatsApp remains a manual contact option. This update does not send WhatsApp messages automatically.
